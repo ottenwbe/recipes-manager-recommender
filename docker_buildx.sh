@@ -14,4 +14,4 @@ fi
 echo "Application in Version = ${APP_VERSION}"
 
 echo $2 | docker login -u $1 --password-stdin
-docker buildx build ${BUILDX_PARAM} --platform linux/arm/v7,linux/arm64/v8,linux/amd64 --label "version=${APP_VERSION}" --label "build_date=${DATE}"  --label "maintaner=${MAINTAINER}" -t "ottenwbe/recipes-manager-recommender:${APP_VERSION}" -f Dockerfile .
+docker buildx build ${BUILDX_PARAM} --platform linux/amd64 --label "version=${APP_VERSION}" --label "build_date=${DATE}"  --label "maintaner=${MAINTAINER}" -t "ottenwbe/recipes-manager-recommender:${APP_VERSION}" -f Dockerfile .
