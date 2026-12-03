@@ -41,7 +41,7 @@ def test_get_all_recipes(requests_mock: Mocker, recipes_client):
         RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes", json={"recipes": ["1"]}
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/1",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/1",
         json={"id": 1, "components": []},
     )
     result = recipes_client.get_full_recipes()
@@ -53,7 +53,7 @@ def test_get_wrong_recipes(requests_mock: Mocker, recipes_client):
         RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes", json={"recipes": ["1"]}
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/1",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/1",
         text="Not Found",
         status_code=404,
     )
@@ -71,7 +71,7 @@ def test_get_full_recipes_refreshes_after_cache_expires(
         RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes", json={"recipes": ["1"]}
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/1",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/1",
         json={"id": 1, "components": []},
     )
 

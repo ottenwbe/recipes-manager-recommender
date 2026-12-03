@@ -29,7 +29,7 @@ class Client:
 
     def get_recipe(self, recipe_id):
         """Get a recipe by id"""
-        url = f"{RECIPE_CONFIG.RECIPE_SERVER}/api/v1/recipes/r/{recipe_id}"
+        url = f"{RECIPE_CONFIG.RECIPE_SERVER}/api/v1/recipes/{recipe_id}"
         recipe, ok = self._get_json(url)
         if not ok:
             return None
@@ -65,7 +65,7 @@ class Client:
             return recipes, False
 
         for recipe_id in recipe_ids["recipes"]:
-            url = f"{RECIPE_CONFIG.RECIPE_SERVER}/api/v1/recipes/r/{recipe_id}"
+            url = f"{RECIPE_CONFIG.RECIPE_SERVER}/api/v1/recipes/{recipe_id}"
             recipe, ok = self._get_json(url)
             if not ok:
                 return recipes, False
