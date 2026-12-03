@@ -3,8 +3,13 @@
 
 
 import logging
-from flask import request
-from analyzer import app, similarities
+
+from flask import jsonify, request
+
+from analyzer import app, ratelimit, similarities
+
+# Recipe IDs are UUIDs/Drive file IDs — anything longer is invalid input
+MAX_RECIPE_ID_LENGTH = 64
 
 
 @app.route("/")
@@ -18,10 +23,23 @@ def recommend_recipe(recipe_id):
     """Recommend n recipes based on a recipe id.
     Example: <url>/api/v1/recommendation/1234/components?num=10
     """
+    # The endpoint is public and CPU-bound (similarity over the whole
+    # catalog) — rate limit per client IP (429 when exceeded)
+    client = request.remote_addr or "unknown"
+    if not ratelimit.limiter.allow(client):
+        app.logger.warning(f"Rate limit exceeded for client {client}")
+        return jsonify({"error": "rate limit exceeded, please try again later"}), 429
+
+    if len(recipe_id) > MAX_RECIPE_ID_LENGTH:
+        return jsonify({"error": "invalid recipe id"}), 400
+
     num = request.args.get("num")
     num = _ensure_num(num)
     app.logger.info(f"num recommendations requested: {num}")
-    r = similarities.calc_simple_similarity(recipe_id, num)
+    try:
+        r = similarities.calc_simple_similarity(recipe_id, num)
+    except KeyError:
+        return jsonify({"error": "recipe not found"}), 404
     return r
 
 

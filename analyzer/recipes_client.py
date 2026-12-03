@@ -1,6 +1,7 @@
 # Copyright (c) 2021 Beate Ottenwälder
 # SPDX-License-Identifier: MIT
 
+import os
 from threading import Lock
 from time import monotonic
 
@@ -10,6 +11,8 @@ from analyzer import RECIPE_CONFIG, app
 
 RECIPE_CACHE_TTL_SECONDS = 60
 REQUEST_TIMEOUT_SECONDS = 5
+# Cap the catalog size so a misbehaving backend cannot exhaust memory/CPU
+MAX_RECIPES = int(os.environ.get("RECOMMENDER_MAX_RECIPES", "10000"))
 
 
 class Client:
@@ -64,7 +67,14 @@ class Client:
         if not ok:
             return recipes, False
 
-        for recipe_id in recipe_ids["recipes"]:
+        all_ids = recipe_ids["recipes"]
+        if len(all_ids) > MAX_RECIPES:
+            app.logger.warning(
+                f"Backend returned {len(all_ids)} recipe ids, capping at {MAX_RECIPES}"
+            )
+            all_ids = all_ids[:MAX_RECIPES]
+
+        for recipe_id in all_ids:
             url = f"{RECIPE_CONFIG.RECIPE_SERVER}/api/v1/recipes/{recipe_id}"
             recipe, ok = self._get_json(url)
             if not ok:
