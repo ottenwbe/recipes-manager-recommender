@@ -86,3 +86,43 @@ def test_rate_limiter_sliding_window(monkeypatch):
     assert rl.allow("b") is True  # other clients unaffected
     now[0] += 61  # window slides
     assert rl.allow("a") is True
+
+
+def test_ips_are_hashed_not_stored(monkeypatch):
+    monkeypatch.setattr(ratelimit, "_PEPPER", b"test-pepper")
+    rl = ratelimit.RateLimiter(5, 60)
+    rl.allow("192.0.2.1")
+    assert "192.0.2.1" not in rl._hits
+    assert all("192.0.2.1" not in k for k in rl._hits)
+    # deterministic: same IP -> same key, so limiting still works per client
+    assert ratelimit.hash_client_key("192.0.2.1") == ratelimit.hash_client_key(
+        "192.0.2.1"
+    )
+    assert ratelimit.hash_client_key("192.0.2.1") != ratelimit.hash_client_key(
+        "192.0.2.2"
+    )
+
+
+def test_state_is_swept_after_window(monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(ratelimit.time, "monotonic", lambda: now[0])
+    rl = ratelimit.RateLimiter(5, 60)
+    rl.allow("192.0.2.1")
+    assert len(rl._hits) == 1
+    now[0] += 61  # one full window later, next allow() triggers a sweep
+    rl.allow("192.0.2.2")
+    assert (
+        "192.0.2.2" in {ratelimit.hash_client_key(k) for k in rl._hits}
+        or len(rl._hits) == 1
+    )
+    # the expired entry for 192.0.2.1 must be gone after the sweep
+    assert ratelimit.hash_client_key("192.0.2.1") not in rl._hits
+
+
+def test_429_carries_retry_after(requests_mock: Mocker, client, monkeypatch):
+    _mock_catalog(requests_mock, ids=("1",))
+    monkeypatch.setattr(ratelimit, "limiter", ratelimit.RateLimiter(1, 60))
+    assert client.get("/api/v1/recommendation/1/components").status_code == 200
+    result = client.get("/api/v1/recommendation/1/components")
+    assert result.status_code == 429
+    assert result.headers.get("Retry-After") == "60"

@@ -35,8 +35,13 @@ Configuration via environment variables:
 | Variable | Default | Purpose |
 |---|---|---|
 | `RECOMMENDER_RATE_LIMIT_PER_MINUTE` | `30` | Max requests per client IP per minute |
+| `RECOMMENDER_RATE_LIMIT_PEPPER` | *(unset)* | Salt for hashing client IPs before storing them (set in production; without it an unsalted SHA-256 is used, same as the Go backend) |
 | `RECOMMENDER_PROXY_X_FOR` | `1` | Trusted `X-Forwarded-For` hops (ingress) |
 | `RECOMMENDER_MAX_RECIPES` | `10000` | Cap for recipe IDs fetched from the backend |
+
+Client IPs are never stored or logged in plaintext: the rate limiter keys on a
+(salted) SHA-256 hash of the IP, and expired state is swept at least once per
+rate-limit window (plus a hard cap of 10k tracked clients).
 
 
 ## Run with Flask

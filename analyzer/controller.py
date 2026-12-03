@@ -27,8 +27,13 @@ def recommend_recipe(recipe_id):
     # catalog) — rate limit per client IP (429 when exceeded)
     client = request.remote_addr or "unknown"
     if not ratelimit.limiter.allow(client):
-        app.logger.warning(f"Rate limit exceeded for client {client}")
-        return jsonify({"error": "rate limit exceeded, please try again later"}), 429
+        app.logger.warning(
+            f"Rate limit exceeded for client hash {ratelimit.hash_client_key(client)[:12]}..."
+        )
+        response = jsonify({"error": "rate limit exceeded, please try again later"})
+        response.status_code = 429
+        response.headers["Retry-After"] = "60"
+        return response
 
     if len(recipe_id) > MAX_RECIPE_ID_LENGTH:
         return jsonify({"error": "invalid recipe id"}), 400
