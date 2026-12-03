@@ -13,5 +13,11 @@ fi
 
 echo "Application in Version = ${APP_VERSION}"
 
-echo $2 | docker login -u $1 --password-stdin
+# Registry password is taken from the DOCKER_PASSWORD environment variable so
+# it never appears in the process list (argv) or shell history.
+if [ -z "${DOCKER_PASSWORD}" ]; then
+    echo "Error: set DOCKER_PASSWORD in the environment before running this script." >&2
+    exit 1
+fi
+printf '%s' "${DOCKER_PASSWORD}" | docker login -u "$1" --password-stdin
 docker buildx build ${BUILDX_PARAM} --platform linux/amd64 --label "version=${APP_VERSION}" --label "build_date=${DATE}"  --label "maintaner=${MAINTAINER}" -t "ottenwbe/recipes-manager-recommender:${APP_VERSION}" -f Dockerfile .

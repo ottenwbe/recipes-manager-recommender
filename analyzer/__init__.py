@@ -6,15 +6,38 @@ import logging
 import os
 
 from flask import Flask, jsonify
+from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from analyzer.config import RecipeStatsConfig
+from analyzer.ratelimit import int_env
 
 RECIPE_CONFIG = None
 
 # RECOMMENDER_PROXY_X_FOR controls how many X-Forwarded-For entries are
 # trusted (the service sits behind the ingress, so 1 = trust the ingress).
-PROXY_X_FOR = int(os.environ.get("RECOMMENDER_PROXY_X_FOR", "1"))
+# SECURITY: only set this > 0 when the service is reachable exclusively through
+# a trusted proxy (e.g. ingress-nginx) that appends the real client IP.
+# If the pod can be reached directly, clients can spoof X-Forwarded-For and
+# bypass the rate limiter — set it to 0 in that case.
+PROXY_X_FOR = int_env("RECOMMENDER_PROXY_X_FOR", 1)
+if PROXY_X_FOR > 0:
+    logging.warning(
+        "Trusting %d X-Forwarded-For hop(s) (RECOMMENDER_PROXY_X_FOR) — only "
+        "safe when all traffic arrives via a trusted proxy; set to 0 if the "
+        "service is directly reachable.",
+        PROXY_X_FOR,
+    )
+
+# The in-memory rate limiter is only accurate with a single worker/replica.
+GUNICORN_WORKERS = int_env("RECOMMENDER_GUNICORN_WORKERS", 1)
+if GUNICORN_WORKERS > 1:
+    logging.warning(
+        "Running with %d gunicorn workers — the in-memory rate limiter is "
+        "per worker, so the effective limit is limit x workers x replicas. "
+        "Keep RECOMMENDER_GUNICORN_WORKERS=1 for accurate limiting.",
+        GUNICORN_WORKERS,
+    )
 
 
 def configure_app():
@@ -41,6 +64,9 @@ app.wsgi_app = ProxyFix(
 @app.after_request
 def add_security_headers(response):
     """Security headers, mirroring the Go backend's securityHeadersMiddleware."""
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'none'; frame-ancestors 'none'"
+    )
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "1; mode=block"
@@ -51,14 +77,11 @@ def add_security_headers(response):
     return response
 
 
-@app.errorhandler(404)
-def handle_not_found(e):
-    return jsonify({"error": "not found"}), 404
-
-
-@app.errorhandler(405)
-def handle_method_not_allowed(e):
-    return jsonify({"error": "method not allowed"}), 405
+@app.errorhandler(HTTPException)
+def handle_http_exception(e):
+    """All HTTP errors (404, 405, 400, ...) as JSON, so the API never returns
+    HTML error pages and never leaks internals."""
+    return jsonify({"error": e.description}), e.code
 
 
 @app.errorhandler(500)
