@@ -1,4 +1,4 @@
-FROM docker.io/python:3.14-alpine
+FROM docker.io/python:3.15.2-alpine
 LABEL maintainer="ottenwbe.public@gmail.com"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
