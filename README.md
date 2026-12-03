@@ -17,6 +17,32 @@ The recommender caches the recipe catalog in process for 60 seconds. Requests
 within that period reuse the same catalog; each application worker or replica
 maintains its own cache.
 
+## Security
+
+The HTTP layer applies the same hardening as the Go backend:
+
+- Security headers on every response (`X-Content-Type-Options`, `X-Frame-Options`,
+  `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store`)
+- Per-client-IP rate limiting on the public recommendation endpoint
+  (429 when exceeded) — in-memory sliding window, single gunicorn worker
+- `ProxyFix` so the real client IP is used behind the ingress
+- Recipe-ID length cap (400) and JSON 404/405/500 error handlers (no stack traces)
+- Catalog fetch is capped (`RECOMMENDER_MAX_RECIPES`) so a misbehaving backend
+  cannot exhaust memory
+
+Configuration via environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `RECOMMENDER_RATE_LIMIT_PER_MINUTE` | `30` | Max requests per client IP per minute |
+| `RECOMMENDER_RATE_LIMIT_PEPPER` | *(unset)* | Salt for hashing client IPs before storing them (set in production; without it an unsalted SHA-256 is used, same as the Go backend) |
+| `RECOMMENDER_PROXY_X_FOR` | `1` | Trusted `X-Forwarded-For` hops (ingress) |
+| `RECOMMENDER_MAX_RECIPES` | `10000` | Cap for recipe IDs fetched from the backend |
+
+Client IPs are never stored or logged in plaintext: the rate limiter keys on a
+(salted) SHA-256 hash of the IP, and expired state is swept at least once per
+rate-limit window (plus a hard cap of 10k tracked clients).
+
 
 ## Run with Flask
 

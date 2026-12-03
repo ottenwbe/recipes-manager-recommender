@@ -1,4 +1,4 @@
-FROM docker.io/python:3.14-alpine
+FROM docker.io/python:3.15.2-alpine
 LABEL maintainer="ottenwbe.public@gmail.com"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -22,4 +22,4 @@ EXPOSE 5000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:5000/api/v1/recommendation/health || exit 1
 
-ENTRYPOINT ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "4", "analyzer:app"]
+ENTRYPOINT ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "4", "--timeout", "30", "--graceful-timeout", "10", "analyzer:app"]

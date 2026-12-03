@@ -34,11 +34,11 @@ def test_similarity_simple(requests_mock: Mocker, client):
         RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes", json={"recipes": ["1", "2"]}
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/1",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/1",
         json={"id": "1", "components": [{"name": "a"}]},
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/2",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/2",
         json={"id": "2", "components": [{"name": "a"}, {"name": "b"}]},
     )
 
@@ -54,23 +54,23 @@ def test_similarity_num(requests_mock: Mocker, client):
         json={"recipes": ["1", "2", "3", "4", "5"]},
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/1",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/1",
         json={"id": "1", "components": [{"name": "a"}, {"name": "b"}]},
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/2",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/2",
         json={"id": "2", "components": [{"name": "a"}]},
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/3",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/3",
         json={"id": "3", "components": [{"name": "a"}, {"name": "d"}]},
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/4",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/4",
         json={"id": "4", "components": [{"name": "e"}]},
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/5",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/5",
         json={"id": "5", "components": [{"name": "a"}, {"name": "b"}, {"name": "c"}]},
     )
 
@@ -85,11 +85,11 @@ def test_similarity_empty_component(requests_mock: Mocker, client):
         RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes", json={"recipes": ["1", "2"]}
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/1",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/1",
         json={"id": "1", "components": [{"name": "a"}]},
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/2",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/2",
         json={"id": "2", "components": []},
     )
 
@@ -105,11 +105,11 @@ def test_similarity_reuses_recipe_catalog_between_requests(
         RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes", json={"recipes": ["1", "2"]}
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/1",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/1",
         json={"id": "1", "components": [{"name": "a"}]},
     )
     requests_mock.get(
-        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/r/2",
+        RECIPE_CONFIG.RECIPE_SERVER + "/api/v1/recipes/2",
         json={"id": "2", "components": [{"name": "a"}, {"name": "b"}]},
     )
 

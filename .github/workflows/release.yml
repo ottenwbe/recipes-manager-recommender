@@ -38,7 +38,7 @@ jobs:
       - name: Docker Buildx (push)
         if: success() && github.event_name != 'pull_request'
         run: |
-          docker buildx build --push --platform linux/arm/v7,linux/arm64/v8,linux/amd64 --label "build-date=${{ steps.date.outputs.date }}" --label "version=${{ steps.get_version.outputs.VERSION  }}" -t docker.io/ottenwbe/recipes-manager-recommender:${{ steps.get_version.outputs.VERSION  }} -f Dockerfile .        
+          docker buildx build --push --platform linux/amd64 --label "build-date=${{ steps.date.outputs.date }}" --label "version=${{ steps.get_version.outputs.VERSION  }}" -t docker.io/ottenwbe/recipes-manager-recommender:${{ steps.get_version.outputs.VERSION  }} -f Dockerfile .        
 
       - name: Build Changelog
         id: github_release
