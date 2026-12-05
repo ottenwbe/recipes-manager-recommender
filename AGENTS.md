@@ -73,6 +73,8 @@ Or with the CLI:
 recipes-recommender run
 ```
 
+**Note on build and quality commands**: Use the provided `make` commands for build and quality checks. If these commands are not natively executable in your environment, it is acceptable to run them in a container with the appropriate Python toolchain and dependencies installed.
+
 ## OIDC Configuration
 
 The OIDC module is provider-independent. Configure via environment variables:
