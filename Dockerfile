@@ -26,7 +26,7 @@ WORKDIR /app
 
 # Copy requirements and compile
 COPY requirements.txt .
-RUN pip install --no-cache-dir --user -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Final runtime image
 FROM docker.io/python:3.15.2-alpine
@@ -44,14 +44,14 @@ RUN adduser -D recommender
 WORKDIR /app
 
 # Copy Python packages from builder
-COPY --from=builder /root/.local /root/.local
+COPY --from=builder /usr/local/lib/python3.15/site-packages /usr/local/lib/python3.15/site-packages
 
 # Copy application code
 COPY --chown=recommender:recommender src/ ./src/
 COPY --chown=recommender:recommender oidc/ ./oidc/
 
-# Ensure scripts in .local are usable
-ENV PATH=/root/.local/bin:$PATH
+# Ensure scripts (e.g. gunicorn) are usable
+ENV PATH=/usr/local/bin:$PATH
 
 # Switch to non-root user
 USER recommender
