@@ -52,7 +52,8 @@ shell: ## Open a Python shell with app context
 # Testing
 # ============================================================================
 
-test: test-unit ## Run all tests
+test: ## Run all tests
+	python -m pytest tests/ -v
 
 test-unit: ## Run unit tests
 	python -m pytest tests/unit/ -v

@@ -122,6 +122,80 @@ Applied during the follow-up fix pass:
 - Flask CLI discovery via package and module forms → OK
 - CLI `run --help` → `-H, --host` confirmed
 
+## Fix round 2 (2026-12-05, CI + new tests + dependency hygiene)
+
+### CI: Container Smoke Test (gunicorn)
+
+- Run 47536680779 failed with `gunicorn: Permission denied` (`--user` install under `/root`, non-root user).
+- Commit `4825796` moved the install to system site-packages; run 47536973933 then failed with
+  `gunicorn: not found` because the console script in `/usr/local/bin` was never copied.
+- **Final fix**: ENTRYPOINT now uses `python -m gunicorn ...` — immune to PATH/script-location issues.
+  Verified locally with podman: image builds, container starts as non-root user, `/health`,
+  `/health/ready`, `/health/live` all return 200.
+
+### New bugs found & fixed (discovered by the new test suite)
+
+1. **OIDC signature verification was broken for every real token (critical)** —
+   `oidc/jwks.py::JWK.get_pyjwt_key()` returned a raw JWK *dict*, but PyJWT 2.x `jwt.decode()`
+   rejects dicts (`TypeError: Expecting a PEM-formatted key`). Every `validate_and_verify` /
+   `validate_token` call would have crashed. Fixed: return `jwt.PyJWK.from_dict(...).key`
+   (a cryptography key object). Covered by new tests with real RS256 signatures.
+   - Known caveat (not changed): `validate_token()` fetches the JWK but only validates claims
+     (no signature check). The middleware uses `validate_and_verify()`, which does verify.
+2. **404 → KeyError conversion fragile** — `RecipesClient.get_recipe` used `if e.response`,
+   but `requests.Response` defines `__len__`, so an empty 404 body is falsy and the raw
+   HTTPError leaked. Fixed with `is not None`.
+3. **Non-dict payloads crash clients** — `get_recipes`/`search_recipes`/`get_recipe_count`
+   called `.get()` unconditionally. Added `isinstance` guards.
+4. **`SimilarityService.recommend()` was broken** — it iterated/sliced the *dict* returned by
+   `calc_simple_similarity` (`TypeError: unhashable type: 'slice'`). Rewritten to use the
+   internal helpers; returns a plain list of IDs, honors `num=-1` and `min_similarity`.
+5. **Dead code with nonexistent endpoint removed** — `get_my_recipes` (client + service) called
+   `/users/{id}/recipes`, which does not exist in the Go backend; nothing called it. Removed.
+
+### Dependencies / packaging
+
+- `pyproject.toml` declared **no runtime dependencies at all** — added `dependencies = [...]`
+  mirroring `requirements.in`.
+- Explicit `click` dependency added (directly imported by `cli.py`; was only transitive via Flask).
+- `requests-mock` added to `dev` extras (tests import it; `pip install -e ".[dev]"` was broken without it).
+- `requirements.txt` / `requirements-test.txt` recompiled with `pip-compile` (also fixes
+  stale `werkzeug` provenance).
+- `pyproject.toml` pytest config: added `pythonpath = ["src", "."]` so `pytest -v` (CI) resolves
+  `recipes_recommender` without an editable install.
+
+### Tests for the new `src/` architecture (55 new tests, 79 total)
+
+- `tests/unit/recipes_client_test.py` — versioned `/api/v1` paths (regression), params,
+  payload unwrapping, 404 → KeyError, error propagation.
+- `tests/unit/similarity_test.py` — Jaccard ordering, `num=-1`/`num` cropping (regression),
+  `min_similarity` filtering, malformed-recipe skipping.
+- `tests/unit/config_test.py` — defaults, `RECOMMENDER_*`/`RECIPE_SERVER` env overrides,
+  validation errors, `to_dict`, `from_yaml`.
+- `tests/unit/app_test.py` — factory returns Flask, health endpoints, route registration,
+  lazy `app` resolution (no instance at import time; `recipes_recommender.app:app` works).
+- `tests/unit/oidc_test.py` — config defaults/env validation, health-check bypass exact-match
+  (regression), `oidc_required` 401/403/pass-through, validator with **real RS256 signatures**
+  (success/expired/invalid-signature/wrong-issuer), middleware end-to-end token → `g.oidc_user`.
+- `tests/integration/api_test.py` — health endpoints, recommendation flow against mocked
+  backend (versioned path regression, `num`, 400/404/500 handling).
+
+### Tooling / docs
+
+- `smoke_test.sh`: `HEALTH_ENDPOINT` → `/health`.
+- `Makefile`: `test` target runs `pytest tests/` (was delegating to empty `tests/unit/`).
+- `design/FEATURE_OIDC_AUTHENTICATION.md`: fixed drift — `python-jose` → PyJWT (decision,
+  rejected-libraries table, references), `validator._get_jwk` → `jwks_client.get_pyjwt_key`,
+  `oidc_middleware` WSGI wrapper → `init_oidc(app)` + `oidc_required`, legacy `analyzer`
+  imports → `create_app`, note about the `src/` layout move.
+
+### Re-verification (round 2)
+
+- `python -m pytest tests/ -q` → **79 passed**
+- `black --check .` → clean (38 files)
+- `python -m compileall -q src oidc tests` → OK
+- Local podman image build + run → gunicorn healthy, all health endpoints 200
+
 ---
 
 *Report generated during code review of the `recipes-manager-recommender` rewrite modernization.*

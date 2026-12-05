@@ -16,6 +16,7 @@ charset-normalizer==3.5.3
     # via requests
 click==8.5.1
     # via
+    #   -r requirements.in
     #   black
     #   flask
 cryptography==51.0.1
@@ -74,6 +75,4 @@ urllib3==2.8.0
     #   -r requirements.in
     #   requests
 werkzeug==3.1.9
-    # via
-    #   -r requirements.in
-    #   flask
+    # via flask

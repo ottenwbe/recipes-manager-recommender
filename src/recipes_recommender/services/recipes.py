@@ -79,15 +79,3 @@ class RecipesService:
             Total number of recipes.
         """
         return self.recipes_client.get_recipe_count()
-
-    def get_my_recipes(self, user_id: str) -> List[Dict[str, Any]]:
-        """
-        Get recipes belonging to a specific user.
-
-        Args:
-            user_id: The ID of the user.
-
-        Returns:
-            List of recipe dictionaries belonging to the user.
-        """
-        return self.recipes_client.get_my_recipes(user_id)

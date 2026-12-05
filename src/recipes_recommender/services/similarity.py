@@ -149,33 +149,38 @@ class SimilarityService:
         self.logger.debug(f"Extracted components: {component_per_recipe}")
         return component_per_recipe
 
-    def recommend(
-        self, recipe_id: str, num: int = 10, min_similarity: float = 0.0
-    ) -> List[Dict[str, Any]]:
+    def recommend(self, recipe_id: str, num: int = 10, min_similarity: float = 0.0) -> List[str]:
         """
         Get recommendations for a recipe.
 
         Args:
             recipe_id: The ID of the recipe to get recommendations for.
-            num: Number of recommendations to return.
+            num: Number of recommendations to return (-1 for all).
             min_similarity: Minimum similarity score threshold.
 
         Returns:
-            List of recommended recipes.
+            List of recommended recipe IDs, ordered by descending similarity.
+
+        Raises:
+            KeyError: If the recipe is not found.
         """
-        # Calculate similarity
-        similar_recipes = self.calc_simple_similarity(recipe_id, num)
+        all_recipes = self.recipes_client.get_all_recipes()
+        component_per_recipe = self._extract_recipe_components(all_recipes)
 
-        # Filter by minimum similarity
+        if recipe_id not in component_per_recipe:
+            raise KeyError(f"Recipe {recipe_id} not found")
+
+        reference_recipe = component_per_recipe[recipe_id]
+        similarities = self._calc_jaccard_similarities(reference_recipe, component_per_recipe)
+
+        # Filter by minimum similarity (based on actual Jaccard scores)
         if min_similarity > 0:
-            similar_recipes = [
-                r for r in similar_recipes if r.get("similarity", 0) >= min_similarity
-            ]
+            similarities = [s for s in similarities if s["score"] >= min_similarity]
 
-        # Limit results (handle num=-1 to return all)
-        if num >= 0:
-            return similar_recipes[:num]
-        return similar_recipes
+        # Sort and crop (num=-1 keeps all results)
+        similarities = self._sort_and_crop(similarities, num)
+
+        return self._make_result(similarities)
 
     def get_recipe_vector(self, recipe_id: str) -> List[float]:
         """

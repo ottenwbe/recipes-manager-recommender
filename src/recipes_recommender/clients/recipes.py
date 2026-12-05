@@ -139,7 +139,9 @@ class RecipesClient:
             data = self._request("GET", f"/api/v1/recipes/{recipe_id}")
             return data
         except requests.exceptions.HTTPError as e:
-            if e.response and e.response.status_code == 404:
+            # NOTE: `if e.response` is not enough - Response defines __len__
+            # and an empty body makes it falsy.
+            if e.response is not None and e.response.status_code == 404:
                 raise KeyError(f"Recipe {recipe_id} not found")
             raise
 
@@ -156,7 +158,9 @@ class RecipesClient:
         """
         params = {"limit": limit, "offset": offset}
         data = self._request("GET", "/api/v1/recipes", params=params)
-        return data.get("recipes", data)
+        if isinstance(data, dict):
+            return data.get("recipes", data)
+        return data
 
     def search_recipes(self, query: str, limit: int = 10, offset: int = 0) -> List[Dict[str, Any]]:
         """
@@ -172,7 +176,9 @@ class RecipesClient:
         """
         params = {"q": query, "limit": limit, "offset": offset}
         data = self._request("GET", "/api/v1/recipes/search", params=params)
-        return data.get("recipes", data)
+        if isinstance(data, dict):
+            return data.get("recipes", data)
+        return data
 
     def get_recipe_count(self) -> int:
         """
@@ -182,20 +188,11 @@ class RecipesClient:
             Total number of recipes.
         """
         data = self._request("GET", "/api/v1/recipes/count")
-        return data.get("count", 0)
-
-    def get_my_recipes(self, user_id: str) -> List[Dict[str, Any]]:
-        """
-        Get recipes belonging to a specific user.
-
-        Args:
-            user_id: The ID of the user.
-
-        Returns:
-            List of recipe data belonging to the user.
-        """
-        data = self._request("GET", f"/users/{user_id}/recipes")
-        return data.get("recipes", data)
+        if isinstance(data, dict):
+            return data.get("count", 0)
+        if isinstance(data, int):
+            return data
+        return 0
 
     def get_recipe_by_id(self, recipe_id: str) -> Dict[str, Any]:
         """

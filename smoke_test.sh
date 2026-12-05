@@ -4,7 +4,7 @@ set -e
 IMAGE_NAME="ottenwbe/recipes-manager-recommender:local"
 CONTAINER_NAME="smoke-test-local"
 PORT=5000 # Ensure this matches the EXPOSE port in your Dockerfile
-HEALTH_ENDPOINT="/api/v1/recommendation/health" # Ensure this matches your Flask app's health route
+HEALTH_ENDPOINT="/health" # Ensure this matches your Flask app's health route
 
 echo "--- Starting Local Smoke Test ---"
 

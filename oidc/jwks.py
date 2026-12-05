@@ -99,16 +99,13 @@ class JWK:
         """
         Get the key in a format suitable for PyJWT.
 
-        PyJWT can accept keys in several formats:
-        - PEM-encoded bytes
-        - JWK dictionary (with cryptography backend)
-        - Public key objects from cryptography
-
-        We'll use the JWK dictionary format which works with PyJWT's
-        cryptography backend.
+        Returns a cryptography key object (via ``jwt.PyJWK``) that
+        ``jwt.decode`` can use for signature verification. Note that
+        PyJWT does not accept raw JWK dictionaries as keys.
         """
-        # Return the JWK dictionary - PyJWT can use this with cryptography backend
-        return self.get_key_dict()
+        from jwt import PyJWK
+
+        return PyJWK.from_dict(self.get_key_dict()).key
 
 
 @dataclass

@@ -50,7 +50,7 @@ COPY --from=builder /usr/local/lib/python3.15/site-packages /usr/local/lib/pytho
 COPY --chown=recommender:recommender src/ ./src/
 COPY --chown=recommender:recommender oidc/ ./oidc/
 
-# Ensure scripts (e.g. gunicorn) are usable
+# Ensure installed scripts are on PATH (also the default in the base image)
 ENV PATH=/usr/local/bin:$PATH
 
 # Switch to non-root user
@@ -65,4 +65,6 @@ HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
 
 # RECOMMENDER_GUNICORN_WORKERS must stay 1: the in-memory rate limiter and
 # catalog cache assume a single worker (see src/recipes_recommender/api/middleware/rate_limit.py).
-ENTRYPOINT ["sh", "-c", "exec gunicorn --bind 0.0.0.0:5000 --workers ${RECOMMENDER_GUNICORN_WORKERS:-1} --threads 4 --timeout 30 --graceful-timeout 10 recipes_recommender.app:app"]
+# Use `python -m gunicorn` so the service does not depend on the gunicorn
+# console script being present/executable on PATH.
+ENTRYPOINT ["sh", "-c", "exec python -m gunicorn --bind 0.0.0.0:5000 --workers ${RECOMMENDER_GUNICORN_WORKERS:-1} --threads 4 --timeout 30 --graceful-timeout 10 recipes_recommender.app:app"]
