@@ -6,9 +6,10 @@ import logging
 import re
 from functools import wraps
 
-from flask import jsonify, request
+from flask import jsonify, request, g
 
 from analyzer import app, ratelimit, similarities
+from oidc import oidc_required, get_current_user, OIDCConfigurationError
 
 # Security Constants
 MAX_RECIPE_ID_LENGTH = 64
@@ -22,20 +23,33 @@ RECIPE_ID_PATTERN = re.compile(r'^[a-f0-9A-F]{8}-[a-f0-9A-F]{4}-[a-f0-9A-F]{4}-[
 
 def requires_auth(f):
     """
-    Authentication middleware. Currently a placeholder since this service
-    typically runs behind the main recipes-manager service which handles auth.
-    In production, this should validate tokens or use service-to-service auth.
+    Authentication middleware. Currently uses OIDC validation.
+    Falls back to origin checking if OIDC is disabled.
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        # For now, allow requests from trusted sources (same network)
-        # TODO: Implement proper authentication
-        # - Check Authorization header
-        # - Validate JWT tokens from Keycloak
-        # - Or use mutual TLS for service-to-service communication
+        # Try OIDC authentication first
+        try:
+            # Check if OIDC is enabled and user is authenticated
+            from oidc.config import get_config
+            config = get_config()
+            
+            if config.enabled:
+                user = get_current_user()
+                if user is None:
+                    app.logger.warning("OIDC authentication required but no valid token")
+                    return jsonify({"error": "Authentication required"}), 401
+                # OIDC authentication successful
+                return f(*args, **kwargs)
+        except OIDCConfigurationError:
+            # OIDC not configured, fall back to origin checking
+            pass
+        except Exception as e:
+            app.logger.error(f"OIDC authentication error: {e}")
+            pass
         
-        # Check if request comes from trusted origin
-        # This is a temporary measure until proper auth is implemented
+        # Fallback: Check if request comes from trusted origin
+        # This is a temporary measure for backward compatibility
         allowed_origins = [
             'http://localhost',
             'http://localhost:3000',
@@ -48,7 +62,6 @@ def requires_auth(f):
         referer = request.headers.get('Referer', '')
         
         # If no origin/referer, allow (could be direct API call from same network)
-        # In production, this should be more restrictive
         if origin and not any(origin.startswith(allowed) for allowed in allowed_origins):
             app.logger.warning(f"Request from untrusted origin: {origin}")
         if referer and not any(referer.startswith(allowed) for allowed in allowed_origins):

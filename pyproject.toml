@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "recipes-manager-recommender"
+version = "0.1.4"
+description = "Recipe recommendation service with OIDC authentication"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [
+    {name = "Beate Ottenwälder", email = "ottenwbe.public@gmail.com"}
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Framework :: Flask",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "pytest-mock>=3.0",
+    "black>=24.0",
+    "isort>=5.12",
+    "mypy>=1.0",
+    "types-requests>=2.0",
+    "types-PyYAML>=6.0",
+    "flake8>=6.0",
+    "bandit>=1.7.0",
+    "safety>=2.0",
+]
+
+[project.scripts]
+recipes-recommender = "recipes_recommender.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+python_files = ["*_test.py", "test_*.py"]
+testpaths = ["tests"]
+
+[tool.black]
+line-length = 100
+target-version = ['py311', 'py312', 'py313', 'py314', 'py315']
+
+[tool.isort]
+profile = "black"
+line_length = 100
+known_first_party = ["recipes_recommender", "oidc", "analyzer"]

@@ -105,4 +105,35 @@ configure_app()
 # import the controller
 from analyzer import controller
 
+# Add test routes (for security tests)
+from flask import abort
+
+@app.route("/__test_abort_400")
+def _test_abort_400():
+    """Test-only route to exercise the generic HTTP error handler."""
+    abort(400)
+
+
+@app.route("/__test_abort_500")
+def _test_abort_500():
+    """Test-only route to exercise the 500 error handler."""
+    abort(500)
+
+
+@app.route("/__test_raise")
+def _test_raise():
+    """Test-only route to exercise the 500 error handler with exception."""
+    raise RuntimeError("boom")
+
+
+# Initialize OIDC middleware
+from oidc import init_oidc
+
+# Initialize OIDC only if enabled
+try:
+    oidc = init_oidc(app)
+    app.logger.info("OIDC authentication initialized")
+except Exception as e:
+    app.logger.warning(f"OIDC authentication not initialized: {e}")
+
 app.logger.info("Recipes Analyzer started")

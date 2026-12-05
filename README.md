@@ -62,7 +62,7 @@ rejected only while the cap is full of fresh entries.
 2. Start Application
 
     ````bash
-    FLASK_DEBUG=1 FLASK_APP="analyzer" flask run
+    FLASK_DEBUG=1 FLASK_APP="recipes_recommender" flask run
     ````
 
 ## Development
