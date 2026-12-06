@@ -8,8 +8,17 @@ Handles application configuration using dataclasses and environment variables.
 """
 
 import os
+from typing import Optional
+
+try:
+    from importlib.metadata import version as get_package_version
+
+    PACKAGE_VERSION: Optional[str] = get_package_version("recipes-manager-recommender")
+except Exception:
+    PACKAGE_VERSION = None
 from dataclasses import dataclass, field
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional
+
 import yaml
 
 
@@ -68,8 +77,8 @@ class Config:
     # Debug mode
     debug: bool = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
 
-    # Application version
-    version: str = "0.1.4"
+    # Application version (from package metadata)
+    version: str = PACKAGE_VERSION or "0.1.4"
 
     # Log level
     log_level: str = os.environ.get("LOG_LEVEL", "INFO")
@@ -157,7 +166,7 @@ class Config:
     @staticmethod
     def _convert_data(data: Dict[str, Any]) -> Dict[str, Any]:
         """Convert configuration data to appropriate types."""
-        result = {}
+        result: Dict[str, Any] = {}
 
         for key, value in data.items():
             # Convert keys to snake_case

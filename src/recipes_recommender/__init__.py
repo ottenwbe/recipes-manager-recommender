@@ -7,9 +7,7 @@ Recipes Recommender Service
 A Flask-based microservice for recipe recommendations and similarity calculations.
 """
 
-__version__ = "0.1.4"
-__author__ = "Beate Ottenwälder"
-__license__ = "MIT"
+# Metadata is defined in pyproject.toml
 
 # Import for backwards compatibility
 from recipes_recommender.app import create_app

@@ -108,7 +108,7 @@ class SimilarityService:
         self, reference_recipe: Dict[str, Any], component_per_recipe: Dict[str, Any]
     ) -> List[Dict[str, Any]]:
         """Calculate Jaccard similarities for all recipes."""
-        recipe_similarities = []
+        recipe_similarities: List[Dict[str, Any]] = []
         for val in component_per_recipe.values():
             recipe_similarities = self._append_recipe_similarity(
                 reference_recipe, recipe_similarities, val

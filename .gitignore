@@ -110,3 +110,5 @@ analyzer/
 # Status files (temporary, not part of source)
 CURRENT_STATUS.md
 STOP_STATUS.md
+TODAY_STATUS.md
+*.STATUS.md

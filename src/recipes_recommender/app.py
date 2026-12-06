@@ -32,7 +32,7 @@ def _load_dataclass_config(
         dataclass_obj: Dataclass object with configuration
         prefix: Prefix for nested configuration (e.g., "RATE_LIMIT_")
     """
-    from dataclasses import is_dataclass, fields
+    from dataclasses import fields, is_dataclass
 
     for field in fields(dataclass_obj):
         field_name = field.name
@@ -168,7 +168,7 @@ def apply_proxy_fix(app: Flask) -> None:
         )
 
     # Apply ProxyFix middleware
-    app.wsgi_app = ProxyFix(
+    app.wsgi_app = ProxyFix(  # type: ignore[method-assign]
         app.wsgi_app,
         x_for=proxy_x_for,
         x_proto=proxy_x_for,

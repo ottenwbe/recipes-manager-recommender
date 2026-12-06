@@ -38,7 +38,7 @@ from oidc.exceptions import (
     OIDCAlgorithmError,
 )
 
-__version__ = "0.1.4"
+# Version is defined in pyproject.toml
 __all__ = [
     "OIDCConfig",
     "JWKSClient",

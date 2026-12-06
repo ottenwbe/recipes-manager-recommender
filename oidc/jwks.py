@@ -169,7 +169,7 @@ class JWKSClient:
         self._cache: Dict[str, JWKS] = {}
         self._lock = threading.RLock()
         self._refresh_lock = threading.Lock()
-        self._refreshing = set()
+        self._refreshing: set[str] = set()
 
     def get_jwks(self, issuer: Optional[str] = None) -> JWKS:
         """

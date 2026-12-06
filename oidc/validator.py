@@ -113,7 +113,7 @@ class UserInfo:
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary."""
-        result = {
+        result: Dict[str, Any] = {
             "user_id": self.user_id,
         }
         if self.email:

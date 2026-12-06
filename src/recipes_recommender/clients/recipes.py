@@ -9,6 +9,7 @@ Client for accessing the recipes API.
 
 import logging
 from typing import Any, Dict, List, Optional
+
 import requests
 import urllib3
 

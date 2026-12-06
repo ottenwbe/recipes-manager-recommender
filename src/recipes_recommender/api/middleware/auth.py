@@ -9,9 +9,9 @@ Contains authentication-related Flask middleware and decorators.
 
 import logging
 from functools import wraps
-from typing import Optional, List, Callable, Any
+from typing import Any, Callable, List, Optional
 
-from flask import request, current_app
+from flask import current_app, request
 
 # List of allowed origins for the current (temporary) auth mechanism
 ALLOWED_ORIGINS = [
@@ -44,7 +44,7 @@ def requires_auth(f: Callable) -> Callable:
     @wraps(f)
     def decorated_function(*args: Any, **kwargs: Any) -> Any:
         # Try OIDC authentication first (if enabled)
-        from oidc import get_current_user, OIDCTokenError
+        from oidc import OIDCTokenError, get_current_user
 
         try:
             # Check if OIDC is enabled and user is authenticated
@@ -96,8 +96,9 @@ def oidc_required(groups: Optional[List[str]] = None, audience: Optional[str] = 
     def decorator(f: Callable) -> Callable:
         @wraps(f)
         def decorated_function(*args: Any, **kwargs: Any) -> Any:
-            from oidc import get_current_user, get_current_token, OIDCTokenError
             from functools import wraps
+
+            from oidc import OIDCTokenError, get_current_token, get_current_user
 
             try:
                 # Get current user

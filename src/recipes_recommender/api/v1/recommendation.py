@@ -9,10 +9,9 @@ Provides recipe recommendation endpoints.
 
 import logging
 import re
-from functools import wraps
-from typing import Optional, Any, Dict
+from typing import Any, Dict, Optional
 
-from flask import Blueprint, jsonify, request, current_app
+from flask import Blueprint, current_app, jsonify, request
 
 # Security Constants
 MAX_RECIPE_ID_LENGTH = 64
@@ -90,18 +89,7 @@ def _ensure_num(num: Optional[str]) -> int:
 
 
 # Import the legacy requires_auth for backwards compatibility
-try:
-    from recipes_recommender.api.middleware.auth import requires_auth
-except ImportError:
-    # Fallback if auth middleware not available
-    from functools import wraps
-
-    def requires_auth(f):
-        @wraps(f)
-        def decorated(*args, **kwargs):
-            return f(*args, **kwargs)
-
-        return decorated
+from recipes_recommender.api.middleware.auth import requires_auth
 
 
 @bp.route("/<recipe_id>/components", methods=["GET"])
@@ -134,8 +122,8 @@ def recommend_recipe(recipe_id: str):
         return jsonify({"error": "invalid recipe id format"}), 400
 
     # Get num parameter
-    num = request.args.get("num")
-    num = _ensure_num(num)
+    num_value = request.args.get("num")
+    num = _ensure_num(num_value)
     current_app.logger.info(f"num recommendations requested: {num}")
 
     try:

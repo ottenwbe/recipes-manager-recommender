@@ -9,6 +9,7 @@ Initializes and manages Flask extensions.
 
 import logging
 from typing import Optional
+
 from flask import Flask
 
 
@@ -125,7 +126,7 @@ def init_clients(app: Flask) -> None:
     recipes_client = RecipesClient(base_url=recipe_server)
 
     # Store in app context for use by services
-    app.recipes_client = recipes_client
+    app.recipes_client = recipes_client  # type: ignore[attr-defined]
 
     app.logger.info(f"Recipes client initialized (server: {recipe_server})")
 
@@ -137,8 +138,8 @@ def init_services(app: Flask) -> None:
     Args:
         app: Flask application instance.
     """
-    from recipes_recommender.services.similarity import SimilarityService
     from recipes_recommender.services.recipes import RecipesService
+    from recipes_recommender.services.similarity import SimilarityService
 
     # Get recipes client from app
     recipes_client = getattr(app, "recipes_client", None)
@@ -151,10 +152,10 @@ def init_services(app: Flask) -> None:
 
     # Initialize similarity service
     similarity_service = SimilarityService(recipes_client)
-    app.similarity_service = similarity_service
+    app.similarity_service = similarity_service  # type: ignore[attr-defined]
 
     # Initialize recipes service
     recipes_service = RecipesService(recipes_client)
-    app.recipes_service = recipes_service
+    app.recipes_service = recipes_service  # type: ignore[attr-defined]
 
     app.logger.info("Services initialized")

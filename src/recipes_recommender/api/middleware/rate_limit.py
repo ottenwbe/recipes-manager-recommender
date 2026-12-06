@@ -14,7 +14,7 @@ import os
 import secrets
 import time
 from threading import Lock
-from typing import Optional
+from typing import Dict, List, Optional
 
 from flask import Flask, Request, Response, jsonify
 
@@ -60,7 +60,7 @@ class RateLimitMiddleware:
         # process secret so hashes cannot be matched against an IP list offline.
         self._pepper = pepper.encode() if pepper else secrets.token_bytes(32)
 
-        self._hits = {}  # hashed client key -> list of monotonic timestamps
+        self._hits: Dict[str, List[float]] = {}  # hashed client key -> list of monotonic timestamps
         self._lock = Lock()
         self._last_sweep = time.monotonic()
 
@@ -111,7 +111,9 @@ class RateLimitMiddleware:
 
             if len(hits) >= self.limit:
                 self._hits[key] = hits
-                self.app.logger.warning(f"Rate limit exceeded for client hash {key[:12]}...")
+                app = self.app
+                if app is not None:
+                    app.logger.warning(f"Rate limit exceeded for client hash {key[:12]}...")
                 return self.create_rate_limit_response()
 
             if key not in self._hits and len(self._hits) >= self.max_tracked_clients:
@@ -120,10 +122,12 @@ class RateLimitMiddleware:
                 # the map is still full do we refuse to track the new client.
                 self._sweep_locked(now, force=True)
                 if len(self._hits) >= self.max_tracked_clients:
-                    self.app.logger.warning(
-                        f"Rate limiter at capacity ({self.max_tracked_clients}), "
-                        "rejecting new client"
-                    )
+                    app = self.app
+                    if app is not None:
+                        app.logger.warning(
+                            f"Rate limiter at capacity ({self.max_tracked_clients}), "
+                            "rejecting new client"
+                        )
                     return self.create_rate_limit_response()
 
             hits.append(now)

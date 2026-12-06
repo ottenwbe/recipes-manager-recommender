@@ -12,7 +12,7 @@ requires-python = ">=3.11"
 maintainers = [
     {name = "Beate Ottenwälder", email = "ottenwbe.public@gmail.com"}
 ]
-urls = {Homepage = "https://github.com/ottenwbe/recipes-manager-recommender"}
+urls = {Homepage = "https://github.com/ottenwbe/recipes-manager/tree/main/recipes-manager-recommender"}
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",

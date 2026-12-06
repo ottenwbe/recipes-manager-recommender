@@ -7,7 +7,7 @@ Services Module
 Contains business logic services.
 """
 
-from recipes_recommender.services.similarity import SimilarityService
 from recipes_recommender.services.recipes import RecipesService
+from recipes_recommender.services.similarity import SimilarityService
 
 __all__ = ["SimilarityService", "RecipesService"]

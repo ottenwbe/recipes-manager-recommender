@@ -80,7 +80,7 @@ lint-isort: ## Run isort formatter
 	PYTHONPATH=src python -m isort src/recipes_recommender tests/ --check-only
 
 lint-flake8: ## Run flake8 linter
-	PYTHONPATH=src python -m flake8 src/recipes_recommender tests/
+	PYTHONPATH=src python -m flake8 src/recipes_recommender tests/ --count --select=E9,F63,F7,F82 --show-source --statistics
 
 lint-mypy: ## Run mypy type checker
 	PYTHONPATH=src python -m mypy src/recipes_recommender

@@ -15,8 +15,6 @@ RUN apk add --no-cache --virtual .build-deps \
     libffi-dev \
     openssl-dev
 
-# Create a non-root user for security
-RUN adduser -D recommender
 WORKDIR /app
 
 # Copy requirements and compile

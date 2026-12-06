@@ -9,9 +9,14 @@ Micro-Service that analyzes the recipes of [recipes-manager](https://github.com/
 
 1. Recommend recipes based on similarities of components
 
-    ````
-    <url>/api/v1/recommendation/<recipe_id>/components
-    ````
+    ```
+    GET /api/v1/recommendation/<recipe_id>/components
+    ```
+
+2. Health endpoints (non-versioned, following Go conventions):
+   - `/health` - Health check
+   - `/health/ready` - Readiness check
+   - `/health/live` - Liveness check
 
 The recommender caches the recipe catalog in process for 60 seconds. Requests
 within that period reuse the same catalog; each application worker or replica
@@ -55,37 +60,43 @@ rejected only while the cap is full of fresh entries.
 
 1. Install Dependencies
 
-    ````bash
+    ```bash
     pip install -r requirements.txt
-    ````
+    ```
 
 2. Start Application
 
-    ````bash
-    FLASK_DEBUG=1 FLASK_APP="recipes_recommender" flask run
-    ````
+    ```bash
+    FLASK_DEBUG=1 FLASK_APP="recipes_recommender.app" flask run
+    ```
+
+Or use make commands (recommended):
+
+    ```bash
+    make install-deps
+    make run
+    ```
 
 ## Development
 
+Use `make` commands for all development tasks (see Makefile for full list):
+
 ### Testing
 
-1. Install Test Dependencies (includes production requirements):
-    ````bash
-    pip install -r requirements-test.txt
-    ````
+```bash
+make install-dev    # Install all dependencies
+make test            # Run all tests
+make test-cov        # Run tests with coverage
+```
 
-2. Run the test suite:
-    ````bash
-    pytest -v
-    ````
+### Code Formatting & Linting
 
-### Code Formatting
+```bash
+make format           # Format code with black and isort
+make lint             # Run all linters (black, isort, flake8, mypy, bandit, safety)
+```
 
-This project uses **Black** for code formatting. To format your code before committing, run:
-
-````bash
-black .
-````
+This project uses **Black** and **isort** for code formatting. Run `make format` before committing.
 
 ## Release
 
