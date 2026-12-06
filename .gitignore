@@ -101,8 +101,12 @@ Thumbs.db
 # ============================================================================
 # Project specific
 # ============================================================================
-# Old analyzer directory (migrated to src/recipes_recommender)
+# Old analyzer directory (removed, migrated to src/recipes_recommender)
 analyzer/
 # Keep oidc and design directories at root level
 # oidc/
 # design/
+
+# Status files (temporary, not part of source)
+CURRENT_STATUS.md
+STOP_STATUS.md

@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: [3.14]
+        python-version: ["3.15"]
 
     steps:
     - name: Checkout code
@@ -32,39 +32,27 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        python -m pip install flake8
-        pip install -r requirements-test.txt
-    - name: Lint with flake8
+        pip install -e ".[dev]"
+    - name: Lint
       run: |
-        # stop the build if there are Python syntax errors or undefined names
-        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
-        # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
-        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
-    - name: Check code style with black
+        make lint
+    - name: Test
       run: |
-        black --check .
-    - name: Test 
-      run: |
-        pytest -v
+        make test
 
     # build test docker and push it
     - name: Set up QEMU
       uses: docker/setup-qemu-action@v4
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4       
-    - name: Available platforms
-      run: echo ${{ steps.buildx.outputs.platforms }}
-    - name: Get current date/time
-      id: date
-      run: echo "date=$(date +'%F %T')" >> $GITHUB_OUTPUT
-    - name: Docker Buildx (build)
+    - name: Build Docker image
       run: |
-        docker buildx build --load --label "build-date=${{ steps.date.outputs.date }}" --label "version=development" -t docker.io/ottenwbe/recipes-manager-recommender:development -f Dockerfile .
+        make build-docker
 
     - name: Container Smoke Test
       run: |
         # Start the container in detached mode
-        docker run -d -p 5000:5000 --name smoke-test docker.io/ottenwbe/recipes-manager-recommender:development
+        docker run -d -p 5000:5000 --name smoke-test recipes-manager-recommender:latest
         
         # Wait for the container to become healthy (max 30 seconds)
         timeout 30s sh -c '

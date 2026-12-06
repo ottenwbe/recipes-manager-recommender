@@ -3,15 +3,10 @@
 # SPDX-License-Identifier: MIT
 
 # Use multi-stage build for smaller final image
+# Note: Consider pinning base images by digest for production use
 FROM docker.io/python:3.15.2-alpine AS builder
 
 LABEL maintainer="ottenwbe.public@gmail.com"
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    FLASK_APP="recipes_recommender.app" \
-    FLASK_ENV="production" \
-    PYTHONPATH="/app/src"
 
 # Install build dependencies
 RUN apk add --no-cache --virtual .build-deps \
@@ -65,6 +60,7 @@ HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
 
 # RECOMMENDER_GUNICORN_WORKERS must stay 1: the in-memory rate limiter and
 # catalog cache assume a single worker (see src/recipes_recommender/api/middleware/rate_limit.py).
+# We hardcode workers=1 to enforce this constraint and avoid shell injection.
 # Use `python -m gunicorn` so the service does not depend on the gunicorn
 # console script being present/executable on PATH.
-ENTRYPOINT ["sh", "-c", "exec python -m gunicorn --bind 0.0.0.0:5000 --workers ${RECOMMENDER_GUNICORN_WORKERS:-1} --threads 4 --timeout 30 --graceful-timeout 10 recipes_recommender.app:app"]
+ENTRYPOINT ["python", "-m", "gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "4", "--timeout", "30", "--graceful-timeout", "10", "recipes_recommender.app:app"]

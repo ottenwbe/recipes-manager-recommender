@@ -40,32 +40,32 @@ install-editable: ## Install package in editable mode
 # ============================================================================
 
 run: ## Run the development server
-	FLASK_ENV=development FLASK_DEBUG=true python -m recipes_recommender.cli run --host 0.0.0.0 --port 5000 --debug
+	PYTHONPATH=src FLASK_ENV=development FLASK_DEBUG=true flask --app recipes_recommender.app:app run --host 0.0.0.0 --port 5000 --debug
 
 run-prod: ## Run in production mode
-	FLASK_ENV=production python -m recipes_recommender.cli run --host 0.0.0.0 --port 5000
+	PYTHONPATH=src FLASK_ENV=production flask --app recipes_recommender.app:app run --host 0.0.0.0 --port 5000
 
 shell: ## Open a Python shell with app context
-	python -m recipes_recommender.cli shell .
+	@PYTHONPATH=src python -c "from recipes_recommender.app import create_app; app = create_app(); app.app_context().push(); import code; code.interact(local={'app': app})"
 
 # ============================================================================
 # Testing
 # ============================================================================
 
 test: ## Run all tests
-	python -m pytest tests/ -v
+	PYTHONPATH=src python -m pytest tests/ -v
 
 test-unit: ## Run unit tests
-	python -m pytest tests/unit/ -v
+	PYTHONPATH=src python -m pytest tests/unit/ -v
 
 test-integration: ## Run integration tests
-	python -m pytest tests/integration/ -v
+	PYTHONPATH=src python -m pytest tests/integration/ -v
 
 test-cov: ## Run tests with coverage
-	python -m pytest tests/ --cov=src/recipes_recommender --cov-report=term-missing
+	PYTHONPATH=src python -m pytest tests/ --cov=src/recipes_recommender --cov-report=term-missing
 
 test-cov-html: ## Run tests with HTML coverage report
-	python -m pytest tests/ --cov=src/recipes_recommender --cov-report=html
+	PYTHONPATH=src python -m pytest tests/ --cov=src/recipes_recommender --cov-report=html
 
 # ============================================================================
 # Linting & Formatting
@@ -74,19 +74,19 @@ test-cov-html: ## Run tests with HTML coverage report
 lint: lint-black lint-isort lint-flake8 lint-mypy ## Run all linters
 
 lint-black: ## Run black formatter
-	python -m black src/recipes_recommender tests/ --check
+	PYTHONPATH=src python -m black src/recipes_recommender tests/ --check
 
 lint-isort: ## Run isort formatter
-	python -m isort src/recipes_recommender tests/ --check-only
+	PYTHONPATH=src python -m isort src/recipes_recommender tests/ --check-only
 
 lint-flake8: ## Run flake8 linter
-	python -m flake8 src/recipes_recommender tests/
+	PYTHONPATH=src python -m flake8 src/recipes_recommender tests/
 
 lint-mypy: ## Run mypy type checker
-	python -m mypy src/recipes_recommender
+	PYTHONPATH=src python -m mypy src/recipes_recommender
 
 lint-bandit: ## Run bandit security linter
-	python -m bandit -r src/recipes_recommender
+	PYTHONPATH=src python -m bandit -r src/recipes_recommender
 
 lint-safety: ## Run safety security checker
 	python -m safety check -r requirements.txt
@@ -94,10 +94,10 @@ lint-safety: ## Run safety security checker
 format: format-black format-isort ## Format code
 
 format-black: ## Format code with black
-	python -m black src/recipes_recommender tests/
+	PYTHONPATH=src python -m black src/recipes_recommender tests/
 
 format-isort: ## Format imports with isort
-	python -m isort src/recipes_recommender tests/
+	PYTHONPATH=src python -m isort src/recipes_recommender tests/
 
 # ============================================================================
 # Build
