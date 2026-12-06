@@ -8,6 +8,7 @@ Initializes and manages Flask extensions.
 """
 
 import logging
+import os
 from typing import Optional
 
 from flask import Flask
@@ -25,8 +26,11 @@ def init_extensions(app: Flask) -> None:
     # Initialize rate limiting middleware
     init_rate_limiting(app)
 
-    # Initialize OIDC authentication
-    init_oidc(app)
+    # OIDC authentication is handled by oauth2-proxy sidecar (mandatory)
+    # No in-app OIDC middleware needed
+
+    # Initialize development auth middleware (mock oauth2-proxy headers for local dev)
+    init_dev_auth_middleware(app)
 
     # Initialize external clients
     init_clients(app)
@@ -80,32 +84,19 @@ def init_rate_limiting(app: Flask) -> None:
         # Don't raise - rate limiting is optional
 
 
-def init_oidc(app: Flask) -> Optional[object]:
+def init_dev_auth_middleware(app: Flask) -> None:
     """
-    Initialize OIDC authentication.
+    Initialize development authentication middleware.
 
     Args:
         app: Flask application instance.
-
-    Returns:
-        OIDC instance if initialized, None otherwise.
     """
     try:
-        from oidc import init_oidc as oidc_init
+        from recipes_recommender.api.middleware.dev_auth import init_dev_auth_middleware as dev_init
 
-        oidc = oidc_init(app)
-        app.logger.info("OIDC authentication initialized")
-
-        # Store OIDC middleware in app extensions
-        if not hasattr(app, "extensions"):
-            app.extensions = {}
-        app.extensions["oidc"] = oidc
-
-        return oidc
-
+        dev_init(app)
     except Exception as e:
-        app.logger.warning(f"OIDC authentication not initialized: {e}")
-        return None
+        app.logger.debug(f"Development auth middleware not initialized: {e}")
 
 
 def init_clients(app: Flask) -> None:
@@ -115,6 +106,7 @@ def init_clients(app: Flask) -> None:
     Args:
         app: Flask application instance.
     """
+    from recipes_recommender.clients.auth import ClientCredentialsClient
     from recipes_recommender.clients.recipes import RecipesClient
 
     # Get server configuration
@@ -122,13 +114,25 @@ def init_clients(app: Flask) -> None:
     server_config = config.get("server", {})
     recipe_server = server_config.get("recipe_server", "localhost:8080")
 
-    # Create recipes client
-    recipes_client = RecipesClient(base_url=recipe_server)
+    # Check if client-credentials should be used
+    # Enable if OIDC_TOKEN_URL is set (indicates client-credentials config)
+    use_client_credentials = "OIDC_TOKEN_URL" in os.environ
+
+    # Create recipes client with client-credentials support if configured
+    recipes_client = RecipesClient(
+        base_url=recipe_server,
+        use_client_credentials=use_client_credentials,
+    )
 
     # Store in app context for use by services
     app.recipes_client = recipes_client  # type: ignore[attr-defined]
 
-    app.logger.info(f"Recipes client initialized (server: {recipe_server})")
+    if use_client_credentials:
+        app.logger.info(
+            f"Recipes client initialized with client-credentials (server: {recipe_server})"
+        )
+    else:
+        app.logger.info(f"Recipes client initialized (server: {recipe_server})")
 
 
 def init_services(app: Flask) -> None:

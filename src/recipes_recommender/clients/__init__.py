@@ -7,6 +7,7 @@ Clients Module
 Contains external API clients.
 """
 
+from recipes_recommender.clients.auth import ClientCredentialsClient, TokenResponse
 from recipes_recommender.clients.recipes import RecipesClient
 
-__all__ = ["RecipesClient"]
+__all__ = ["RecipesClient", "ClientCredentialsClient", "TokenResponse"]

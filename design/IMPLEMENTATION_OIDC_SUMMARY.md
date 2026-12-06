@@ -1,5 +1,15 @@
 # OIDC Authentication Implementation Summary
 
+## ⚠️ MIGRATION NOTICE
+
+**This implementation has been superseded by the oauth2-proxy sidecar approach.**
+
+Please see [`design/OAUTH2_PROXY_MIGRATION.md`](./OAUTH2_PROXY_MIGRATION.md) for the current authentication architecture.
+
+**Status**: The `oidc/` directory is kept for reference but is no longer the recommended approach.
+
+**Migration Path**: For new deployments, use oauth2-proxy as described in the migration document.
+
 ## Overview
 
 This document summarizes the implementation of OIDC (OpenID Connect) authentication for the Python backend (`recipes-manager-recommender`). The implementation is **provider-independent**, meaning it works with any OIDC-compliant identity provider (Keycloak, Auth0, Okta, etc.).

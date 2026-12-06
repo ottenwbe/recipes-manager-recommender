@@ -5,13 +5,18 @@
 Recipes Client
 
 Client for accessing the recipes API.
+Supports client-credentials authentication for service-to-service calls.
 """
 
 import logging
-from typing import Any, Dict, List, Optional
+import os
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 import requests
 import urllib3
+
+if TYPE_CHECKING:
+    from recipes_recommender.clients.auth import ClientCredentialsClient
 
 # Disable SSL warnings (in production, use proper SSL verification)
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -30,6 +35,8 @@ class RecipesClient:
         base_url: Optional[str] = None,
         timeout: int = DEFAULT_TIMEOUT,
         verify_ssl: bool = False,
+        use_client_credentials: bool = False,
+        client_credentials_client: Optional["ClientCredentialsClient"] = None,
     ):
         """
         Initialize the recipes client.
@@ -38,6 +45,9 @@ class RecipesClient:
             base_url: Base URL of the recipes API.
             timeout: Request timeout in seconds.
             verify_ssl: Whether to verify SSL certificates.
+            use_client_credentials: Whether to use client-credentials authentication.
+            client_credentials_client: Optional ClientCredentialsClient instance.
+              If not provided and use_client_credentials=True, a new one will be created.
         """
         self.base_url = base_url or self.DEFAULT_BASE_URL
         self.timeout = timeout
@@ -47,6 +57,42 @@ class RecipesClient:
         # Ensure base_url has protocol
         if not self.base_url.startswith(("http://", "https://")):
             self.base_url = f"http://{self.base_url}"
+
+        # Initialize client-credentials authentication if requested
+        self.use_client_credentials = use_client_credentials
+        self.client_credentials_client: Optional["ClientCredentialsClient"] = None
+        if use_client_credentials:
+            if client_credentials_client:
+                self.client_credentials_client = client_credentials_client
+            else:
+                # Import here to avoid circular dependency
+                from recipes_recommender.clients.auth import ClientCredentialsClient
+
+                # Get OIDC config from environment
+                token_url = os.environ.get("OIDC_TOKEN_URL")
+                client_id = os.environ.get("OIDC_CLIENT_ID")
+                client_secret = os.environ.get("OIDC_CLIENT_SECRET")
+
+                # Only create client if all required config is present
+                if token_url and client_id and client_secret:
+                    self.client_credentials_client = ClientCredentialsClient(
+                        token_url=token_url,
+                        client_id=client_id,
+                        client_secret=client_secret,
+                        timeout=timeout,
+                        verify_ssl=verify_ssl,
+                    )
+                    self.logger.info("Client-credentials authentication enabled")
+                else:
+                    self.logger.warning(
+                        "Client-credentials requested but OIDC_TOKEN_URL, "
+                        "OIDC_CLIENT_ID, or OIDC_CLIENT_SECRET not set. "
+                        "Falling back to unauthenticated requests."
+                    )
+                    self.use_client_credentials = False
+                    self.client_credentials_client = None
+        else:
+            self.client_credentials_client = None
 
     def _make_url(self, path: str) -> str:
         """
@@ -97,6 +143,21 @@ class RecipesClient:
 
         if headers:
             default_headers.update(headers)
+
+        # Add client-credentials authentication if enabled
+        if self.use_client_credentials and self.client_credentials_client:
+            try:
+                auth_header = self.client_credentials_client.get_authorization_header()
+                default_headers.update(auth_header)
+                self.logger.debug(f"Added client-credentials auth for {method} {url}")
+            except Exception as e:
+                self.logger.warning(f"Failed to get client-credentials token: {e}")
+                # Continue without auth - request may fail if backend requires it
+
+        # Also check for RECOMMENDER_BACKEND_BEARER_TOKEN (legacy support)
+        backend_token = os.environ.get("RECOMMENDER_BACKEND_BEARER_TOKEN")
+        if backend_token and "Authorization" not in default_headers:
+            default_headers["Authorization"] = f"Bearer {backend_token}"
 
         try:
             response = requests.request(

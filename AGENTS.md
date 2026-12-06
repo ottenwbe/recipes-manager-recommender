@@ -32,12 +32,22 @@ If make commands cannot run natively, use a container with the Python toolchain 
 - **Health endpoints**: NOT versioned (`/health`, `/health/ready`, `/health/live`)
 - **Packaging**: pyproject.toml only (no setup.py)
 - **No legacy analyzer**: Use `src/recipes_recommender/` for all new code
+- **Python**: Requires Python >= 3.11
+- **Tests**: All PRs must pass existing tests; add tests for new functionality
+
+## Project Structure
+- `src/recipes_recommender/` - Main application
+- `tests/` - Test suite
+- `design/` - Design documents (required before implementation)
+
+## Authentication
+
+**Use oauth2-proxy sidecar for authentication** (see `design/OAUTH2_PROXY_MIGRATION.md`).
+
+The `oidc/` directory contains the legacy custom OIDC implementation, which is superseded by the oauth2-proxy approach.
 
 ## Endpoints
 
 - Health: `/health`, `/health/ready`, `/health/live` (non-versioned)
 - API: `/api/v1/...` (versioned)
-
-## OIDC Alternative
-
-Consider oauth2-proxy sidecar for authentication (see design docs for details).
+- When oauth2-proxy is enabled: `/` routes through oauth2-proxy on port 4180
