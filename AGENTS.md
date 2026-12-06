@@ -44,7 +44,7 @@ If make commands cannot run natively, use a container with the Python toolchain 
 
 **Use oauth2-proxy sidecar for authentication** (see `design/OAUTH2_PROXY_MIGRATION.md`).
 
-The `oidc/` directory contains the legacy custom OIDC implementation, which is superseded by the oauth2-proxy approach.
+The former custom OIDC implementation (`oidc/`) has been removed; authentication is handled by the oauth2-proxy sidecar.
 
 ## Endpoints
 

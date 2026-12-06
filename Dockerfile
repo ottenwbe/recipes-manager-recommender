@@ -41,7 +41,6 @@ COPY --from=builder /usr/local/lib/python3.15/site-packages /usr/local/lib/pytho
 
 # Copy application code
 COPY --chown=recommender:recommender src/ ./src/
-COPY --chown=recommender:recommender oidc/ ./oidc/
 
 # Ensure installed scripts are on PATH (also the default in the base image)
 ENV PATH=/usr/local/bin:$PATH
