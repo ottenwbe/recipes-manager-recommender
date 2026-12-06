@@ -13,13 +13,9 @@ import os
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 import requests
-import urllib3
 
 if TYPE_CHECKING:
     from recipes_recommender.clients.auth import ClientCredentialsClient
-
-# Disable SSL warnings (in production, use proper SSL verification)
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 
 class RecipesClient:
@@ -34,7 +30,7 @@ class RecipesClient:
         self,
         base_url: Optional[str] = None,
         timeout: int = DEFAULT_TIMEOUT,
-        verify_ssl: bool = False,
+        verify_ssl: Optional[bool] = None,
         use_client_credentials: bool = False,
         client_credentials_client: Optional["ClientCredentialsClient"] = None,
     ):
@@ -44,14 +40,20 @@ class RecipesClient:
         Args:
             base_url: Base URL of the recipes API.
             timeout: Request timeout in seconds.
-            verify_ssl: Whether to verify SSL certificates.
+            verify_ssl: Whether to verify SSL certificates. If None, defaults to True
+                or the value of RECOMMENDER_VERIFY_SSL environment variable.
             use_client_credentials: Whether to use client-credentials authentication.
             client_credentials_client: Optional ClientCredentialsClient instance.
               If not provided and use_client_credentials=True, a new one will be created.
         """
         self.base_url = base_url or self.DEFAULT_BASE_URL
         self.timeout = timeout
-        self.verify_ssl = verify_ssl
+        # Default to True (secure by default), but allow override via environment
+        if verify_ssl is None:
+            verify_ssl_str = os.environ.get("RECOMMENDER_VERIFY_SSL", "true").lower()
+            self.verify_ssl = verify_ssl_str in ("true", "1", "yes")
+        else:
+            self.verify_ssl = verify_ssl
         self.logger = logging.getLogger(__name__)
 
         # Ensure base_url has protocol
@@ -80,7 +82,7 @@ class RecipesClient:
                         client_id=client_id,
                         client_secret=client_secret,
                         timeout=timeout,
-                        verify_ssl=verify_ssl,
+                        verify_ssl=None,  # Let ClientCredentialsClient read from env
                     )
                     self.logger.info("Client-credentials authentication enabled")
                 else:

@@ -25,6 +25,7 @@ class RecipesService:
         Args:
             recipes_client: RecipesClient instance for fetching recipe data.
         """
+        # verify_ssl defaults to True but can be overridden via RECOMMENDER_VERIFY_SSL env var
         self.recipes_client = recipes_client or RecipesClient()
         self.logger = logging.getLogger(__name__)
 

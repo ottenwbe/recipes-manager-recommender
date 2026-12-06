@@ -47,7 +47,7 @@ class ClientCredentialsClient:
         client_id: Optional[str] = None,
         client_secret: Optional[str] = None,
         timeout: int = DEFAULT_TIMEOUT,
-        verify_ssl: bool = True,
+        verify_ssl: Optional[bool] = None,
     ):
         """
         Initialize the client-credentials client.
@@ -57,14 +57,20 @@ class ClientCredentialsClient:
             client_id: Client ID for authentication.
             client_secret: Client secret for authentication.
             timeout: Request timeout in seconds.
-            verify_ssl: Whether to verify SSL certificates.
+            verify_ssl: Whether to verify SSL certificates. If None, defaults to True
+                or the value of RECOMMENDER_VERIFY_SSL environment variable.
         """
         # Get configuration from environment if not provided
         self.token_url = token_url or os.environ.get("OIDC_TOKEN_URL")
         self.client_id = client_id or os.environ.get("OIDC_CLIENT_ID")
         self.client_secret = client_secret or os.environ.get("OIDC_CLIENT_SECRET")
         self.timeout = timeout
-        self.verify_ssl = verify_ssl
+        # Default to True (secure by default), but allow override via environment
+        if verify_ssl is None:
+            verify_ssl_str = os.environ.get("RECOMMENDER_VERIFY_SSL", "true").lower()
+            self.verify_ssl = verify_ssl_str in ("true", "1", "yes")
+        else:
+            self.verify_ssl = verify_ssl
         self.logger = logging.getLogger(__name__)
 
         # Validate required configuration

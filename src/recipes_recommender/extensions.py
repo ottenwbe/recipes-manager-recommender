@@ -119,6 +119,7 @@ def init_clients(app: Flask) -> None:
     use_client_credentials = "OIDC_TOKEN_URL" in os.environ
 
     # Create recipes client with client-credentials support if configured
+    # verify_ssl defaults to True (secure) but can be overridden via RECOMMENDER_VERIFY_SSL env var
     recipes_client = RecipesClient(
         base_url=recipe_server,
         use_client_credentials=use_client_credentials,
@@ -152,6 +153,7 @@ def init_services(app: Flask) -> None:
         # Fallback to creating a new client
         from recipes_recommender.clients.recipes import RecipesClient
 
+        # verify_ssl defaults to True but can be overridden via RECOMMENDER_VERIFY_SSL env var
         recipes_client = RecipesClient()
 
     # Initialize similarity service

@@ -60,6 +60,11 @@ class ServerConfig:
     # Default recipe server (fallback)
     default_recipe_server: str = "localhost:8080"
 
+    # Whether to verify SSL certificates for backend connections
+    # For production: True (secure, default)
+    # For local development: Can be set to False via RECOMMENDER_VERIFY_SSL=false
+    verify_ssl: bool = True
+
 
 @dataclass
 class Config:
@@ -122,6 +127,12 @@ class Config:
         # Load server config
         if "RECIPE_SERVER" in os.environ:
             self.server.recipe_server = os.environ["RECIPE_SERVER"]
+        if "RECOMMENDER_VERIFY_SSL" in os.environ:
+            self.server.verify_ssl = os.environ["RECOMMENDER_VERIFY_SSL"].lower() in (
+                "true",
+                "1",
+                "yes",
+            )
 
     def _validate(self) -> None:
         """Validate configuration values."""
