@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: MIT
 
 # Use multi-stage build for smaller final image
-# Note: Consider pinning base images by digest for production use
-FROM docker.io/python:3.15.2-alpine AS builder
+# Pinned by digest for reproducible builds and supply chain security
+# To update: docker pull python:3.15-alpine && docker inspect --format='{{index .RepoDigests 0}}' python:3.15-alpine
+FROM docker.io/python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS builder
 
 LABEL maintainer="ottenwbe.public@gmail.com"
 
@@ -22,7 +23,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Final runtime image
-FROM docker.io/python:3.15.2-alpine
+# Pinned by digest for reproducible builds and supply chain security
+FROM docker.io/python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
 
 LABEL maintainer="ottenwbe.public@gmail.com"
 
