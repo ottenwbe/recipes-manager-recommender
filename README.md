@@ -3,100 +3,89 @@
 [![Build and Deploy App](https://github.com/ottenwbe/recipes-manager-recommender/actions/workflows/python-package.yml/badge.svg?branch=main)](https://github.com/ottenwbe/recipes-manager-recommender/actions/workflows/python-package.yml)
 [![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/ottenwbe/recipes-manager-recommender/blob/master/LICENSE)
 
-Micro-Service that analyzes the recipes of [recipes-manager](https://github.com/ottenwbe/recipes-manager).
+Recipe recommendation microservice for [recipes-manager](https://github.com/ottenwbe/recipes-manager).
 
 ## Features
 
-1. Recommend recipes based on similarities of components
-
-    ````
-    <url>/api/v1/recommendation/<recipe_id>/components
-    ````
-
-The recommender caches the recipe catalog in process for 60 seconds. Requests
-within that period reuse the same catalog; each application worker or replica
-maintains its own cache.
+- Recommend similar recipes: `GET /api/v1/recommendation/<recipe_id>/components`
+- Health endpoints (non-versioned): `/health`, `/health/ready`, `/health/live`
+- In-process recipe catalog cache (60s TTL)
 
 ## Security
 
-The HTTP layer applies the same hardening as the Go backend:
+- Security headers on all responses
+- Per-client-IP rate limiting (429 + Retry-After)
+- Recipe-ID length cap (64 chars), JSON error handlers
+- Catalog fetch capped at `RECOMMENDER_MAX_RECIPES` with 2 MiB response limit
+- Upstream timeout: 5s, no redirects
 
-- Security headers on every response (`Content-Security-Policy: default-src 'none'`,
-  `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
-  `Permissions-Policy`, `Cache-Control: no-store`)
-- Per-client-IP rate limiting on the public recommendation endpoint
-  (429 + `Retry-After` when exceeded) — in-memory sliding window, single gunicorn worker
-- `ProxyFix` so the real client IP is used behind the ingress
-- Recipe-ID length cap (64 chars) and JSON error handlers for all HTTP errors
-  and 500s (no stack traces, no HTML error pages)
-- Catalog fetch is capped (`RECOMMENDER_MAX_RECIPES`) and individual upstream
-    JSON responses are limited to 2 MiB to bound memory use
-- Upstream calls to the backend use a 5s timeout and never follow redirects
-
-Configuration via environment variables:
+### Configuration
 
 | Variable | Default | Purpose |
-|---|---|---|
-| `RECOMMENDER_RATE_LIMIT_PER_MINUTE` | `30` | Max requests per client IP per minute |
-| `RECOMMENDER_RATE_LIMIT_PEPPER` | *(random per process)* | Optional operator-supplied secret for hashing client IPs; if unset, an ephemeral random pepper is generated |
-| `RECOMMENDER_MAX_TRACKED_CLIENTS` | `10000` | Hard cap on rate-limiter state entries |
-| `RECOMMENDER_PROXY_X_FOR` | `1` | Trusted `X-Forwarded-For` hops. **Only > 0 when all traffic arrives via a trusted proxy (ingress)** — otherwise clients can spoof `X-Forwarded-For` and bypass the rate limiter. Set to `0` if the service is directly reachable |
-| `RECOMMENDER_GUNICORN_WORKERS` | `1` | Gunicorn workers. **Must stay 1**: the in-memory rate limiter and cache assume a single worker/replica; a warning is logged otherwise |
-| `RECOMMENDER_MAX_RECIPES` | `10000` | Cap for recipe IDs fetched from the backend |
-| `RECOMMENDER_BACKEND_BEARER_TOKEN` | *(unset)* | Optional `Authorization: Bearer` token sent to the backend. Read from the environment only. Not needed while the backend exposes recipe reads publicly (GET `/api/v1/recipes*`); set it if reads ever require authentication |
+|----------|---------|---------|
+| `RECOMMENDER_RATE_LIMIT_PER_MINUTE` | 30 | Requests per client IP per minute |
+| `RECOMMENDER_RATE_LIMIT_PEPPER` | random | Hashing secret for client IPs |
+| `RECOMMENDER_MAX_TRACKED_CLIENTS` | 10000 | Rate limiter state cap |
+| `RECOMMENDER_PROXY_X_FOR` | 1 | Trusted X-Forwarded-For hops |
+| `RECOMMENDER_GUNICORN_WORKERS` | 1 | **Must stay 1** (in-memory limiter/cache) |
+| `RECOMMENDER_MAX_RECIPES` | 10000 | Max recipe IDs from backend |
 
-Client IPs are never stored or logged in plaintext: the rate limiter keys on an
-HMAC-SHA-256 hash of the IP. Expired state is swept at least once per rate-limit
-window (and immediately when the state cap is hit), and new client keys are
-rejected only while the cap is full of fresh entries.
+Client IPs are hashed (HMAC-SHA-256), never stored in plaintext.
 
+## Authentication
 
-## Run with Flask
+Uses **oauth2-proxy** sidecar (mandatory) for incoming requests. Flask trusts `X-Auth-Request-*` headers.
 
-1. Install Dependencies
+### Local Development
 
-    ````bash
-    pip install -r requirements.txt
-    ````
+In development mode (`FLASK_ENV=development`), mock auth headers are injected:
+- Email: `dev@example.com`
+- User: `dev-user`
+- Groups: `developers,testers`
 
-2. Start Application
+### Client-Credentials (Outgoing)
 
-    ````bash
-    FLASK_DEBUG=1 FLASK_APP="analyzer" flask run
-    ````
+For service-to-service calls to the backend:
 
-## Development
+```bash
+export OIDC_TOKEN_URL="https://keycloak.example.com/realms/recipes/protocol/openid-connect/token"
+export OIDC_CLIENT_ID="client-id"
+export OIDC_CLIENT_SECRET="client-secret"
+```
 
-### Testing
+Or programmatically:
 
-1. Install Test Dependencies (includes production requirements):
-    ````bash
-    pip install -r requirements-test.txt
-    ````
+```python
+from recipes_recommender.clients import RecipesClient
+client = RecipesClient(base_url="https://backend", use_client_credentials=True)
+```
 
-2. Run the test suite:
-    ````bash
-    pytest -v
-    ````
+## Usage
 
-### Code Formatting
+```bash
+# Install
+pip install -r requirements.txt
 
-This project uses **Black** for code formatting. To format your code before committing, run:
+# Run development
+make install-deps
+make run
 
-````bash
-black .
-````
+# Test
+make test
+make lint
+make format
+```
+
+## Deployment
+
+Requires oauth2-proxy sidecar. See `design/OAUTH2_PROXY_MIGRATION.md` for details.
 
 ## Release
 
-GitHub Workflows are used for testing and also building releases of docker containers.
-
-To create a version, simply tag the master branch.
-
-````bash
-git tag v<next release>
+```bash
+git tag v<version>
 git push --tags
-````
+```
 
 ## Disclaimer
 

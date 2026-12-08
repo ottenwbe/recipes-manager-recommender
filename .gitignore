@@ -1,10 +1,114 @@
-#python
-__pycache__
+# Copyright (c) 2021-2026 Beate Ottenwälder
+# SPDX-License-Identifier: MIT
+
+# ============================================================================
+# Python
+# ============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Testing
 .coverage
+htmlcov/
+.pytest_cache/
+.tox/
+.nox/
 
-#ide
-*iml
-.idea
+# Coverage reports
+coverage.xml
+coverage.html
 
-#app
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Linting
+.flake8
+.pylint
+
+# ============================================================================
+# Application
+# ============================================================================
+
+# Configuration files (local)
 config.yml
+config.yaml
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+logs/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Cache
+*.cache
+.cache/
+
+# Local configuration
+/etc/recipes-recommendations/
+
+# ============================================================================
+# OS
+# ============================================================================
+.DS_Store
+Thumbs.db
+
+# ============================================================================
+# Build
+# ============================================================================
+.docker/
+.dockerignore
+
+# ============================================================================
+# Project specific
+# ============================================================================
+# Old analyzer directory (removed, migrated to src/recipes_recommender)
+analyzer/
+# Keep oidc and design directories at root level
+# oidc/
+# design/
+
+# Status files (temporary, not part of source)
+CURRENT_STATUS.md
+STOP_STATUS.md
+TODAY_STATUS.md
+*.STATUS.md
