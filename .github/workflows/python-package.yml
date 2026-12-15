@@ -40,11 +40,7 @@ jobs:
       run: |
         make test
 
-    # build test docker and push it
-    - name: Set up QEMU
-      uses: docker/setup-qemu-action@v4
-    - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v4       
+    # build test docker image (amd64 only, native to the runner — no QEMU/buildx needed)
     - name: Build Docker image
       run: |
         make build-docker
@@ -71,15 +67,3 @@ jobs:
         
         echo "Container started and Gunicorn is healthy!"
         docker stop smoke-test
-    
-    # login to dockr and push development version (temporarily disabled)
-    #- name: Login to DockerHub
-    #  if: success() && github.event_name != 'pull_request'
-    #  uses: docker/login-action@v3
-    #  with:
-    #    username: ${{ secrets.DOCKER_USERNAME }}
-    #    password: ${{ secrets.DOCKER_PASSWORD }}
-    #- name: Docker Buildx (push)
-    #  if: success() && github.event_name != 'pull_request'
-    #  run: |
-    #    docker buildx build --push --platform linux/arm64/v8,linux/amd64 --label "build-date=${{ steps.date.outputs.date }}" --label "version=development" -t docker.io/ottenwbe/recipes-manager-recommender:development -f Dockerfile .
