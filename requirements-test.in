@@ -1,4 +1,4 @@
 -r requirements.in
 pytest~=9.2.0
 requests-mock~=1.12.1
-black~=26.10.1
+black~=26.12.0
