@@ -1,0 +1,47 @@
+# Dependabot configuration — weekly update PRs.
+#
+# Supply-chain policy (see AGENTS.md):
+# - 4-day rule: cooldown.default-days = 4 ensures Dependabot only proposes
+#   versions published at least 4 days ago. Security updates bypass the
+#   cooldown and open immediately — review those manually against the rule.
+# - License rule: new dependency licenses must stay compatible with MIT.
+#
+# Note: requirements*.txt are pip-compile artifacts. Dependabot PRs that edit
+# the pins directly are fine; re-run `make compile-requirements` for a clean
+# regeneration when convenient.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: "monday"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+    cooldown:
+      default-days: 4
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: "monday"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+    cooldown:
+      default-days: 4
+
+  # Dockerfile base images (digest-pinned; dependabot keeps tags and digests
+  # current under the same 4-day cooldown). License: python=PSF — MIT-compatible.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: "monday"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+    cooldown:
+      default-days: 4
