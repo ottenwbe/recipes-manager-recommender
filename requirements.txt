@@ -39,7 +39,7 @@ pyjwt[crypto]==2.15.1
     # via
     #   -r requirements.in
     #   pyjwt
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via -r requirements.in
 requests==2.34.2
     # via -r requirements.in
