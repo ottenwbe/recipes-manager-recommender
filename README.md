@@ -90,3 +90,5 @@ git push --tags
 ## Disclaimer
 
 This is just a small hobby project to not get rusty in python and in the meanwhile to learn using AI agents like opencode in addition. Feel free to contribute.
+
+**Project Status**: Alpha — by now this project exists only for learning purposes, not in productive use; it will not leave the alpha state.
