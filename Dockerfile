@@ -5,7 +5,7 @@
 # Use multi-stage build for smaller final image
 # Pinned by digest for reproducible builds and supply chain security
 # To update: docker pull python:3.15-alpine && docker inspect --format='{{index .RepoDigests 0}}' python:3.15-alpine
-FROM docker.io/python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS builder
+FROM docker.io/python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b AS builder
 
 LABEL maintainer="ottenwbe.public@gmail.com"
 
@@ -24,7 +24,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Final runtime image
 # Pinned by digest for reproducible builds and supply chain security
-FROM docker.io/python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+FROM docker.io/python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
 
 LABEL maintainer="ottenwbe.public@gmail.com"
 
